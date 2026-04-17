@@ -1,0 +1,6 @@
+---
+backup_dir:       /var/backups/patchops
+state_file_dir:   /var/lib/patchops
+patch_log_dir:    /var/log/patchops
+patch_log_file:   "{{ patch_log_dir }}/patch.log"
+auto_rollback:    false

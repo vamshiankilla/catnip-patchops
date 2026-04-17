@@ -1,0 +1,58 @@
+---
+# setup_monitoring.yml
+# Installs and configures node_exporter on all managed nodes
+# Validates Prometheus can scrape all targets
+
+
+- name: "CATNIP MONITORING :: Install node_exporter on Managed Nodes"
+  hosts: managed
+  gather_facts: true
+  become: true
+  tags: [monitoring, node_exporter]
+
+  roles:
+    - role: monitoring_setup
+
+
+- name: "CATNIP MONITORING :: Validate Prometheus Targets"
+  hosts: control
+  gather_facts: false
+  tags: [monitoring, validate]
+
+  tasks:
+    - name: Wait for Prometheus to be reachable
+      uri:
+        url: "http://172.20.0.30:9090/-/healthy"
+        status_code: 200
+      register: prom_health
+      retries: 10
+      delay: 5
+      until: prom_health.status == 200
+
+    - name: Check all targets are UP in Prometheus
+      uri:
+        url: "http://172.20.0.30:9090/api/v1/targets"
+        return_content: true
+      register: prom_targets
+
+    - name: Parse target health
+      set_fact:
+        active_targets: "{{ (prom_targets.content | from_json).data.activeTargets }}"
+
+    - name: Report targets status
+      debug:
+        msg: |
+          Target: {{ item.labels.instance }}
+          State:  {{ item.health }}
+          Last:   {{ item.lastScrape }}
+      loop: "{{ active_targets }}"
+      loop_control:
+        label: "{{ item.labels.instance }}"
+
+    - name: Fail if any target is DOWN
+      fail:
+        msg: "Prometheus target {{ item.labels.instance }} is DOWN!"
+      when: item.health != 'up'
+      loop: "{{ active_targets }}"
+      loop_control:
+        label: "{{ item.labels.instance }}"

@@ -1,0 +1,178 @@
+version: "3.8"
+
+# Catnip Games International — PatchOps Lab
+# 1 Control Node + 5 Managed Nodes + Prometheus + Alertmanager + Grafana
+# SSH keys are auto-generated and distributed at startup.
+# No manual key generation required.
+
+networks:
+  patchops_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+services:
+
+  #  ANSIBLE CONTROL NODE 
+  control:
+    build:
+      context: ./images/control
+      dockerfile: Dockerfile
+    container_name: control
+    hostname: control
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.10
+    volumes:
+      - ../ansible:/opt/ansible   # playbooks, roles, inventory
+      - ../scripts:/opt/scripts
+    environment:
+      - ANSIBLE_HOST_KEY_CHECKING=False
+      - ANSIBLE_STDOUT_CALLBACK=yaml
+      - ANSIBLE_CONFIG=/etc/ansible/ansible.cfg
+    # depends_on ensures nodes are created before control starts SSH bootstrap
+    depends_on:
+      - node01
+      - node02
+      - node03
+      - node04
+      - node05
+    command: tail -f /dev/null
+
+  #  MANAGED NODE 1: Game Server (Primary) 
+  node01:
+    build:
+      context: ./images/node
+      dockerfile: Dockerfile
+    container_name: node01
+    hostname: gameserver01
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.21
+    environment:
+      - NODE_ROLE=game_server
+      - NODE_ENV=production
+    ports:
+      - "9101:9100"   # node_exporter
+
+  #  MANAGED NODE 2: Game Server (Secondary) 
+  node02:
+    build:
+      context: ./images/node
+      dockerfile: Dockerfile
+    container_name: node02
+    hostname: gameserver02
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.22
+    environment:
+      - NODE_ROLE=game_server
+      - NODE_ENV=production
+    ports:
+      - "9102:9100"
+
+  #  MANAGED NODE 3: Matchmaking 
+  node03:
+    build:
+      context: ./images/node
+      dockerfile: Dockerfile
+    container_name: node03
+    hostname: matchmaking01
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.23
+    environment:
+      - NODE_ROLE=matchmaking
+      - NODE_ENV=production
+    ports:
+      - "9103:9100"
+
+  #  MANAGED NODE 4: Auth Server 
+  node04:
+    build:
+      context: ./images/node
+      dockerfile: Dockerfile
+    container_name: node04
+    hostname: authserver01
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.24
+    environment:
+      - NODE_ROLE=auth_server
+      - NODE_ENV=production
+    ports:
+      - "9104:9100"
+
+  #  MANAGED NODE 5: Dev Environment 
+  node05:
+    build:
+      context: ./images/node
+      dockerfile: Dockerfile
+    container_name: node05
+    hostname: devenv01
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.25
+    environment:
+      - NODE_ROLE=dev_environment
+      - NODE_ENV=development
+    ports:
+      - "9105:9100"
+
+  #  PROMETHEUS 
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    hostname: prometheus
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.30
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+      - "--web.enable-admin-api"
+    ports:
+      - "9090:9090"
+
+  #  ALERTMANAGER 
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: alertmanager
+    hostname: alertmanager
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.31
+    volumes:
+      - ../prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093"
+
+  #  GRAFANA 
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    hostname: grafana
+    networks:
+      patchops_net:
+        ipv4_address: 172.20.0.40
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana_datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=catnip2024
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus

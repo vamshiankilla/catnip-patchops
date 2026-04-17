@@ -1,0 +1,7 @@
+---
+# roles/patch_management/handlers/main.yml
+
+- name: record_patch_metrics
+  shell: |
+    echo "Handler: patch metrics recorded for {{ inventory_hostname }} at $(date)"
+  changed_when: false

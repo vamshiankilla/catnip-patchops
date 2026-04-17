@@ -1,0 +1,5 @@
+---
+patch_log_dir:      /var/log/patchops
+backup_dir:         /var/backups/patchops
+state_file_dir:     /var/lib/patchops
+node_exporter_port: 9100

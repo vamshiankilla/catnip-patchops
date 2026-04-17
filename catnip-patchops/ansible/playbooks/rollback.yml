@@ -1,0 +1,56 @@
+---
+# rollback.yml — Emergency Rollback
+# Usage: ansible-playbook playbooks/rollback.yml -e "target_host=gameserver01"
+#        ansible-playbook playbooks/rollback.yml --limit production
+
+
+- name: "CATNIP ROLLBACK :: Pre-flight"
+  hosts: "{{ target_host | default('managed') }}"
+  gather_facts: true
+  tags: [rollback, preflight]
+
+  vars:
+    backup_dir:     /var/backups/patchops
+    state_file_dir: /var/lib/patchops
+    patch_log_dir:  /var/log/patchops
+    patch_log_file: /var/log/patchops/patch.log
+
+  tasks:
+    - name: Confirm rollback (interactive — skipped if auto_rollback=true)
+      pause:
+        prompt: |
+          ⚠️  ROLLBACK on {{ inventory_hostname }}
+          Packages will be reverted to pre-patch state.
+          Press ENTER to confirm, Ctrl+C to abort.
+      when: not (auto_rollback | default(false) | bool)
+
+    - name: Check backup directory exists
+      stat:
+        path: "{{ backup_dir }}"
+      register: backup_stat
+      failed_when: not backup_stat.stat.exists
+
+    - name: Log rollback start
+      lineinfile:
+        path: "{{ patch_log_file }}"
+        line: "[{{ ansible_date_time.iso8601 }}] ROLLBACK_START host={{ inventory_hostname }}"
+        create: true
+
+
+- name: "CATNIP ROLLBACK :: Execute"
+  hosts: "{{ target_host | default('managed') }}"
+  gather_facts: true
+  serial: 1
+  tags: [rollback, execute]
+
+  roles:
+    - role: rollback
+
+  post_tasks:
+    - name: Verify SSH after rollback
+      wait_for_connection:
+        timeout: 120
+
+    - name: Rollback summary
+      debug:
+        msg: " ROLLBACK COMPLETE: {{ inventory_hostname }} | Kernel: {{ ansible_kernel }}"

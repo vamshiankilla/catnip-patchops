@@ -1,0 +1,103 @@
+---
+# roles/patch_management/tasks/main.yml
+# Applies patches and writes patchops_* metrics for Prometheus
+
+
+- name: Update apt cache
+  apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [patch]
+
+- name: Count upgradable packages
+  shell: apt list --upgradable 2>/dev/null | grep -v "^Listing" | wc -l
+  register: upgradable_count
+  changed_when: false
+  tags: [patch]
+
+- name: Log patch start + upgradable count
+  lineinfile:
+    path: "{{ patch_log_file }}"
+    line: "[{{ ansible_date_time.iso8601 }}] INFO host={{ inventory_hostname }} upgradable={{ upgradable_count.stdout | trim }}"
+    create: true
+  tags: [patch]
+
+- name: Apply patches (dist-upgrade)
+  apt:
+    upgrade: dist
+    only_upgrade: true
+    dpkg_options: "force-confold,force-confdef"
+  register: apt_upgrade
+  when: security_patch_auto_approve | default(true) | bool
+  tags: [patch]
+
+# Count actually upgraded packages from apt output
+- name: Count packages actually upgraded
+  shell: |
+    echo "{{ apt_upgrade.stdout | default('') }}" | grep -c "^Unpacking\|^Setting up" || echo "0"
+  register: upgraded_count
+  changed_when: false
+  tags: [patch]
+
+- name: Check if reboot is required
+  stat:
+    path: /var/run/reboot-required
+  register: reboot_required
+  tags: [patch]
+
+- name: Save state to file
+  copy:
+    dest: "{{ state_file_dir }}/patch_state.txt"
+    content: |
+      host={{ inventory_hostname }}
+      patched_at={{ ansible_date_time.iso8601 }}
+      reboot_required={{ reboot_required.stat.exists }}
+      packages_upgraded={{ upgraded_count.stdout | trim }}
+  tags: [patch]
+
+- name: Reboot if kernel was updated
+  reboot:
+    reboot_timeout: "{{ reboot_timeout | default(300) }}"
+    test_command: uptime
+    msg: "Rebooting {{ inventory_hostname }} after kernel patch — PatchOps"
+  when:
+    - reboot_required.stat.exists
+    - reboot_after_kernel_patch | default(true) | bool
+  tags: [patch, reboot]
+
+- name: Autoremove unused packages
+  apt:
+    autoremove: true
+    purge: true
+  tags: [patch, cleanup]
+
+- name: Clean apt cache
+  shell: apt-get clean -y
+  changed_when: false
+  tags: [patch, cleanup]
+
+#  Write Prometheus metrics 
+- name: Write patchops_* metrics to textfile collector
+  copy:
+    dest: /var/lib/node_exporter/textfile_collector/patchops.prom
+    content: |
+      # HELP patchops_last_patch_timestamp Unix timestamp of last successful patch
+      # TYPE patchops_last_patch_timestamp gauge
+      patchops_last_patch_timestamp{host="{{ inventory_hostname }}"} {{ ansible_date_time.epoch }}
+      # HELP patchops_packages_upgraded Number of packages upgraded in last run
+      # TYPE patchops_packages_upgraded gauge
+      patchops_packages_upgraded{host="{{ inventory_hostname }}"} {{ upgraded_count.stdout | trim | int }}
+      # HELP patchops_reboot_required Whether a reboot is required after patching
+      # TYPE patchops_reboot_required gauge
+      patchops_reboot_required{host="{{ inventory_hostname }}"} {{ 1 if reboot_required.stat.exists else 0 }}
+      # HELP patchops_node_ready Node is registered with PatchOps
+      # TYPE patchops_node_ready gauge
+      patchops_node_ready{host="{{ inventory_hostname }}"} 1
+  tags: [patch, metrics]
+
+- name: Log patch complete
+  lineinfile:
+    path: "{{ patch_log_file }}"
+    line: "[{{ ansible_date_time.iso8601 }}] PATCH_COMPLETE host={{ inventory_hostname }} pkgs={{ upgraded_count.stdout | trim }} reboot={{ reboot_required.stat.exists }}"
+    create: true
+  tags: [patch]

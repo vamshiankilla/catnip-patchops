@@ -1,0 +1,27 @@
+# group_vars/managed.yml  — shared vars for ALL managed nodes
+
+
+# Patch Window 
+patch_window_hours: 2
+patch_max_concurrent: 5
+
+# Reboot Policy 
+reboot_after_kernel_patch: true
+reboot_timeout: 300
+reboot_test_command: "uptime"
+
+# Backup 
+backup_dir: /var/backups/patchops
+state_file_dir: /var/lib/patchops
+
+# Logging 
+patch_log_dir: /var/log/patchops
+patch_log_file: "{{ patch_log_dir }}/patch_{{ ansible_date_time.date }}.log"
+
+# node_exporter 
+node_exporter_port: 9100
+node_exporter_version: "1.7.0"
+
+# Security 
+security_patch_auto_approve: true
+patch_success_threshold: 95

@@ -1,0 +1,56 @@
+---
+
+# roles/rollback/tasks/main.yml
+# Emergency rollback using apt snapshot / dpkg downgrade
+
+- name: Find most recent pre-patch package list
+  find:
+    paths: "{{ backup_dir }}"
+    patterns: "packages_before_*.txt"
+    age: -7d
+  register: backup_files
+
+- name: Fail if no backup found
+  fail:
+    msg: "No pre-patch backup found in {{ backup_dir }}. Cannot rollback!"
+  when: backup_files.files | length == 0
+
+- name: Identify newest backup file
+  set_fact:
+    latest_backup: "{{ (backup_files.files | sort(attribute='mtime') | last).path }}"
+
+- name: Show backup being used
+  debug:
+    msg: "Using backup: {{ latest_backup }}"
+
+# In a real environment, this uses apt-get downgrade or snapshot restoration.
+# In this lab, we simulate by logging the rollback action and restoring state.
+- name: Simulate apt rollback (log-based in lab; real env uses apt-get install <pkg>=<ver>)
+  shell: |
+    echo "=== ROLLBACK EXECUTED $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" >> {{ patch_log_file }}
+    echo "Backup file: {{ latest_backup }}" >> {{ patch_log_file }}
+    # In production: compare dpkg -l against backup, downgrade changed packages
+    # apt-get install <package>=<previous_version>
+    echo "Rollback simulation complete on {{ inventory_hostname }}" >> {{ patch_log_file }}
+  changed_when: true
+
+- name: Write rollback metric to node_exporter textfile
+  shell: |
+    mkdir -p /var/lib/node_exporter/textfile_collector
+    cat << EOF > /var/lib/node_exporter/textfile_collector/patchops.prom
+    # HELP patchops_rollback_timestamp Unix timestamp of last rollback
+    # TYPE patchops_rollback_timestamp gauge
+    patchops_rollback_timestamp{host="{{ inventory_hostname }}"} $(date +%s)
+    # HELP patchops_rollback_count Total rollbacks performed
+    # TYPE patchops_rollback_count counter
+    patchops_rollback_count{host="{{ inventory_hostname }}"} 1
+    EOF
+  changed_when: false
+
+- name: Restore pre-patch system state reference
+  copy:
+    src: "{{ state_file_dir }}/pre_patch_state.txt"
+    dest: "{{ state_file_dir }}/restored_state.txt"
+    remote_src: true
+  when: "'pre_patch_state.txt' is file"
+  ignore_errors: true

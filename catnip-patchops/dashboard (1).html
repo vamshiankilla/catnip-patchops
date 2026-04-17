@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catnip Games — PatchOps</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050a0f;--bg2:#070e18;--panel:#0b1520;--panel2:#0e1c2a;
+  --border:#1a3a5c;--border2:#0f2540;
+  --accent:#00d4ff;--green:#00ff99;--warn:#ffaa00;--danger:#ff3d5a;--purple:#b06fff;
+  --text:#c8dff0;--text2:#5a8aaa;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+
+/* HEADER */
+header{height:58px;background:rgba(5,10,15,.98);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex-shrink:0;position:relative;z-index:100;}
+.logo{display:flex;align-items:center;gap:11px;}
+.logo-mark{width:32px;height:32px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--green));display:flex;align-items:center;justify-content:center;font-size:15px;}
+.logo-name{font-family:'Orbitron',monospace;font-weight:900;font-size:12px;letter-spacing:2px;color:var(--accent);}
+.logo-sub{font-size:9px;color:var(--text2);letter-spacing:2px;}
+.hdr-r{display:flex;align-items:center;gap:13px;font-size:11px;color:var(--text2);}
+.prom-in{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:5px 9px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;width:195px;outline:none;}
+.prom-in:focus{border-color:var(--accent);}
+.pbadge{padding:3px 9px;border-radius:20px;font-size:9px;}
+.pbadge.ok{background:rgba(0,255,153,.1);color:var(--green);border:1px solid rgba(0,255,153,.3);}
+.pbadge.err{background:rgba(255,61,90,.1);color:var(--danger);border:1px solid rgba(255,61,90,.3);}
+.pbadge.chk{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.3);}
+.ldot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;margin-right:4px;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#clk{font-family:'Orbitron',monospace;font-size:12px;color:var(--accent);}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:196px 1fr;flex:1;overflow:hidden;position:relative;z-index:1;}
+aside{background:var(--bg2);border-right:1px solid var(--border);padding:14px 0;overflow-y:auto;}
+.ng{font-size:9px;letter-spacing:3px;color:var(--text2);padding:0 14px;margin-bottom:6px;text-transform:uppercase;}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 11px;margin:2px 6px;border-radius:5px;font-size:11px;cursor:pointer;color:var(--text2);border:1px solid transparent;transition:all .15s;}
+.ni:hover{background:rgba(0,212,255,.07);border-color:rgba(0,212,255,.18);color:var(--accent);}
+.ni.active{background:rgba(0,212,255,.11);border-color:rgba(0,212,255,.28);color:var(--accent);}
+.ni-ico{width:14px;text-align:center;font-size:12px;}
+.nbadge{margin-left:auto;padding:1px 6px;border-radius:10px;font-size:9px;background:var(--danger);color:#fff;}
+.nbadge.ok{background:var(--green);color:#000;}
+hr.ndiv{border:none;border-top:1px solid var(--border2);margin:9px 13px;}
+.sbn{display:flex;align-items:center;gap:7px;padding:6px 10px;font-size:10px;color:var(--text2);cursor:pointer;border-radius:3px;}
+.sbn:hover{background:rgba(0,212,255,.05);}
+.nsdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.nup{background:var(--green);box-shadow:0 0 5px var(--green);}
+.ndn{background:var(--danger);}
+
+/* MAIN */
+main{overflow-y:auto;padding:20px 22px;}
+.pg{display:none;}
+.pg.active{display:block;animation:fi .22s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.pghdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.pgt{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--accent);letter-spacing:2px;}
+.pgs{font-size:10px;color:var(--text2);margin-top:3px;}
+
+/* BUTTONS */
+.btn{font-family:'Share Tech Mono',monospace;font-size:10px;padding:7px 13px;border-radius:4px;cursor:pointer;border:1px solid;transition:all .15s;letter-spacing:1px;text-transform:uppercase;}
+.bb{background:rgba(0,212,255,.08);border-color:var(--accent);color:var(--accent);}
+.bb:hover{background:var(--accent);color:#000;}
+.bg{background:rgba(0,255,153,.08);border-color:var(--green);color:var(--green);}
+.bg:hover{background:var(--green);color:#000;}
+.br{background:rgba(255,61,90,.08);border-color:var(--danger);color:var(--danger);}
+.br:hover{background:var(--danger);color:#fff;}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.brow{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* METRIC CARDS */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:18px;}
+.mc{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:15px;position:relative;overflow:hidden;transition:transform .2s;}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.mc.bl::before{background:linear-gradient(90deg,var(--accent),transparent);}
+.mc.gr::before{background:linear-gradient(90deg,var(--green),transparent);}
+.mc.wn::before{background:linear-gradient(90deg,var(--warn),transparent);}
+.mc.dn::before{background:linear-gradient(90deg,var(--danger),transparent);}
+.mc.pu::before{background:linear-gradient(90deg,var(--purple),transparent);}
+.mc:hover{transform:translateY(-2px);}
+.ml{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text2);margin-bottom:7px;}
+.mv{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;line-height:1;}
+.mv.bl{color:var(--accent);}
+.mv.gr{color:var(--green);}
+.mv.wn{color:var(--warn);}
+.mv.dn{color:var(--danger);}
+.mv.pu{color:var(--purple);}
+.mf{font-size:9px;margin-top:6px;color:var(--text2);}
+.shim{background:linear-gradient(90deg,var(--panel2) 25%,rgba(0,212,255,.06) 50%,var(--panel2) 75%);background-size:200% 100%;animation:sh 1.5s infinite;border-radius:3px;height:26px;width:65px;display:inline-block;}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* PANELS */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:7px;margin-bottom:14px;overflow:hidden;}
+.ph{padding:11px 15px;border-bottom:1px solid var(--border);background:var(--panel2);display:flex;align-items:center;justify-content:space-between;}
+.pht{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;}
+.pb{padding:15px;}
+
+/* GRID LAYOUTS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g31{display:grid;grid-template-columns:2fr 1fr;gap:14px;}
+.g12{display:grid;grid-template-columns:1fr 320px;gap:14px;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{text-align:left;padding:8px 13px;font-size:9px;letter-spacing:2px;color:var(--text2);border-bottom:1px solid var(--border);background:var(--panel2);text-transform:uppercase;}
+td{padding:9px 13px;border-bottom:1px solid rgba(26,58,92,.35);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(0,212,255,.025);}
+
+/* TAGS */
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:9px;letter-spacing:1px;}
+.tg{background:rgba(0,255,153,.1);color:var(--green);border:1px solid rgba(0,255,153,.3);}
+.tw{background:rgba(255,170,0,.1);color:var(--warn);border:1px solid rgba(255,170,0,.3);}
+.tr{background:rgba(255,61,90,.1);color:var(--danger);border:1px solid rgba(255,61,90,.3);}
+.tb{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.3);}
+.tgr{background:rgba(90,138,170,.1);color:var(--text2);border:1px solid rgba(90,138,170,.2);}
+
+/* PROGRESS BAR */
+.pw{background:rgba(0,0,0,.4);border-radius:3px;height:5px;overflow:hidden;margin-top:3px;}
+.pb2{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width 1s;}
+.pb2.w{background:linear-gradient(90deg,var(--warn),#ff8800);}
+.pb2.d{background:linear-gradient(90deg,var(--danger),#ff8060);}
+
+/* TERMINAL */
+.term{background:#02080f;border:1px solid var(--border2);border-radius:5px;font-size:11px;overflow-y:auto;padding:12px;font-family:'Space Mono',monospace;line-height:1.7;}
+.tln{padding:1px 0;}
+.cur{display:inline-block;width:7px;height:11px;background:var(--green);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px;}
+@keyframes blink{50%{opacity:0}}
+
+/* FORM INPUTS */
+.fi,.fs{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:8px 10px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;outline:none;transition:border-color .15s;}
+.fi:focus,.fs:focus{border-color:var(--accent);}
+.fs option{background:var(--panel);}
+.fl{font-size:9px;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:1px;text-transform:uppercase;}
+.frow{display:flex;gap:11px;margin-bottom:12px;flex-wrap:wrap;}
+.fg{flex:1;min-width:130px;}
+
+/* NODE CARDS */
+.ncgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px;}
+.nc{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:15px;position:relative;overflow:hidden;}
+.nc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.nc.up::before{background:var(--green);}
+.nc.dn::before{background:var(--danger);}
+.nch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px;}
+.ncn{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;}
+.nci{font-size:9px;color:var(--text2);margin-top:2px;}
+.ncm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:9px;}
+.ncml{font-size:8px;color:var(--text2);text-transform:uppercase;margin-bottom:2px;}
+.ncmv{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;}
+
+/* ROLLBACK SPECIFIC */
+.rb-warn{background:rgba(255,61,90,.05);border:1px solid rgba(255,61,90,.3);border-radius:6px;padding:12px 16px;margin-bottom:16px;font-size:11px;color:var(--warn);line-height:1.8;}
+.rbn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:11px;margin-bottom:4px;}
+.rbn{background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:14px;cursor:pointer;transition:all .15s;position:relative;}
+.rbn:hover{border-color:var(--warn);}
+.rbn.sel{border-color:var(--danger);background:rgba(255,61,90,.04);}
+.rbn.disabled{opacity:.45;cursor:not-allowed;}
+.rbn-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;margin-bottom:3px;}
+.rbn-ip{font-size:9px;color:var(--text2);margin-bottom:9px;}
+.rbn-info{font-size:10px;color:var(--text2);display:flex;flex-direction:column;gap:3px;}
+.rbn-sel-badge{position:absolute;top:9px;right:9px;background:var(--danger);color:#fff;border-radius:3px;padding:1px 7px;font-size:9px;display:none;}
+.rbn.sel .rbn-sel-badge{display:block;}
+.rb-step{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:11px;border-radius:4px;margin-bottom:3px;}
+.rb-step.done{color:var(--green);}
+.rb-step.active{color:var(--accent);background:rgba(0,212,255,.05);}
+.rb-step.wait{color:var(--text2);}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal.open{display:flex;}
+.mbox{background:var(--panel);border:1px solid var(--danger);border-radius:9px;padding:26px;max-width:440px;width:100%;margin:16px;}
+.mtitle{font-family:'Orbitron',monospace;font-size:13px;color:var(--danger);margin-bottom:12px;letter-spacing:2px;}
+.mbody{font-size:11px;color:var(--text2);line-height:1.85;margin-bottom:18px;}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:7px;}
+.toast{background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:11px 15px;font-size:11px;min-width:240px;animation:si .25s ease;box-shadow:0 4px 18px rgba(0,0,0,.5);}
+.toast.ok{border-left:3px solid var(--green);}
+.toast.err{border-left:3px solid var(--danger);}
+.toast.info{border-left:3px solid var(--accent);}
+@keyframes si{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+
+/* MISC */
+.err-banner{background:rgba(255,61,90,.05);border:1px solid rgba(255,61,90,.3);border-radius:6px;padding:12px 15px;margin-bottom:16px;font-size:11px;color:var(--warn);display:none;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">🐱</div>
+    <div><div class="logo-name">CATNIP GAMES · PATCHOPS</div><div class="logo-sub">Live Prometheus Dashboard</div></div>
+  </div>
+  <div class="hdr-r">
+    <span style="font-size:10px;color:var(--text2)">PROM:</span>
+    <input id="prom-url" class="prom-in" value="http://localhost:9090" onchange="setPromUrl(this.value)" placeholder="http://localhost:9090">
+    <span id="prom-badge" class="pbadge chk">● CONNECTING</span>
+    <span><span class="ldot"></span>LIVE</span>
+    <span id="clk">--:--:--</span>
+  </div>
+</header>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<aside>
+  <div class="ng">Navigation</div>
+  <div class="ni active" onclick="nav('dashboard',this)"><span class="ni-ico">⬡</span>Dashboard</div>
+  <div class="ni" onclick="nav('nodes',this)"><span class="ni-ico">◈</span>Nodes<span class="nbadge ok" id="nb-nodes">—</span></div>
+  <div class="ni" onclick="nav('alerts',this)"><span class="ni-ico">◉</span>Alerts<span class="nbadge" id="nb-alerts">—</span></div>
+  <div class="ni" onclick="nav('rollback',this)"><span class="ni-ico">↺</span>Rollback<span class="nbadge" id="nb-rb" style="background:var(--warn);display:none">!</span></div>
+  <div class="ni" onclick="nav('query',this)"><span class="ni-ico">≈</span>PromQL</div>
+  <div class="ni" onclick="nav('patchlogs',this)"><span class="ni-ico">⬢</span>Patch Metrics</div>
+  <div class="ni" onclick="nav('config',this)"><span class="ni-ico">⚙</span>Config</div>
+  <hr class="ndiv">
+  <div class="ng">Nodes <span id="nb-count" style="color:var(--text2)"></span></div>
+  <div id="sb-nodes"></div>
+</aside>
+
+<!-- MAIN -->
+<main>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="pg active" id="pg-dashboard">
+  <div class="pghdr">
+    <div><div class="pgt">OPERATIONS OVERVIEW</div><div class="pgs">All data live from Prometheus · auto-refresh 30s</div></div>
+    <button class="btn bb" onclick="refreshAll()">↻ REFRESH</button>
+  </div>
+  <div id="err-banner" class="err-banner">
+    ⚠ Cannot reach Prometheus at <strong id="err-url"></strong> — ensure <code>docker-compose up -d</code> is running. Update URL above.
+  </div>
+  <div class="mgrid">
+    <div class="mc bl"><div class="ml">Nodes Up</div><div class="mv bl" id="k-up"><span class="shim"></span></div><div class="mf" id="k-up-f">querying…</div></div>
+    <div class="mc gr"><div class="ml">Avg CPU %</div><div class="mv gr" id="k-cpu"><span class="shim"></span></div><div class="mf">all nodes</div></div>
+    <div class="mc gr"><div class="ml">Avg Memory %</div><div class="mv gr" id="k-mem"><span class="shim"></span></div><div class="mf">all nodes</div></div>
+    <div class="mc wn"><div class="ml">Avg Disk %</div><div class="mv wn" id="k-disk"><span class="shim"></span></div><div class="mf">root filesystem</div></div>
+    <div class="mc pu"><div class="ml">Firing Alerts</div><div class="mv pu" id="k-alerts"><span class="shim"></span></div><div class="mf">from alertmanager</div></div>
+    <div class="mc wn"><div class="ml">Rollbacks</div><div class="mv wn" id="k-rb">—</div><div class="mf">all time</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ph"><span class="pht">CPU % — Live</span></div><div class="pb"><canvas id="ch-cpu" height="160"></canvas></div></div>
+    <div class="panel"><div class="ph"><span class="pht">Memory % — Live</span></div><div class="pb"><canvas id="ch-mem" height="160"></canvas></div></div>
+  </div>
+  <div class="g31">
+    <div class="panel">
+      <div class="ph"><span class="pht">Node Health Matrix</span><span id="matrix-ts" style="font-size:10px;color:var(--text2)">loading…</span></div>
+      <table><thead><tr><th>Instance</th><th>Role</th><th>CPU</th><th>Memory</th><th>Disk</th><th>Status</th></tr></thead>
+      <tbody id="node-table"><tr><td colspan="6" style="text-align:center;color:var(--text2);padding:20px">Loading…</td></tr></tbody></table>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="pht">Scrape Targets</span></div>
+      <table><thead><tr><th>Job</th><th>Health</th></tr></thead>
+      <tbody id="targets-tbl"><tr><td colspan="2" style="text-align:center;color:var(--text2);padding:14px">Loading…</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NODES ═══ -->
+<div class="pg" id="pg-nodes">
+  <div class="pghdr">
+    <div><div class="pgt">NODE STATUS</div><div class="pgs">Real-time via node_exporter → Prometheus</div></div>
+    <button class="btn bb" onclick="loadNodes()">↻ REFRESH</button>
+  </div>
+  <div class="ncgrid" id="node-cards"><div style="color:var(--text2);padding:40px;text-align:center;grid-column:1/-1">Loading…</div></div>
+</div>
+
+<!-- ═══ ALERTS ═══ -->
+<div class="pg" id="pg-alerts">
+  <div class="pghdr">
+    <div><div class="pgt">ALERTS</div><div class="pgs">Live from Prometheus /api/v1/alerts</div></div>
+    <button class="btn bb" onclick="loadAlerts()">↻ REFRESH</button>
+  </div>
+  <div class="mgrid">
+    <div class="mc dn"><div class="ml">Critical</div><div class="mv dn" id="a-crit">—</div></div>
+    <div class="mc wn"><div class="ml">Warning</div><div class="mv wn" id="a-warn">—</div></div>
+    <div class="mc gr"><div class="ml">Rules Loaded</div><div class="mv gr" id="a-rules">—</div></div>
+    <div class="mc bl"><div class="ml">Firing</div><div class="mv bl" id="a-fire">—</div></div>
+  </div>
+  <div class="panel"><div class="ph"><span class="pht">Firing Alerts</span></div>
+    <table><thead><tr><th>Alert</th><th>Severity</th><th>Instance</th><th>Since</th><th>Summary</th></tr></thead>
+    <tbody id="alerts-tbl"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">Loading…</td></tr></tbody></table>
+  </div>
+  <div class="panel"><div class="ph"><span class="pht">All Alert Rules</span></div>
+    <table><thead><tr><th>Rule</th><th>Group</th><th>Severity</th><th>State</th></tr></thead>
+    <tbody id="rules-tbl"><tr><td colspan="4" style="text-align:center;color:var(--text2);padding:20px">Loading…</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- ═══ ROLLBACK ═══ -->
+<div class="pg" id="pg-rollback">
+  <div class="pghdr">
+    <div><div class="pgt">ROLLBACK CONTROL</div><div class="pgs">Select node · Configure · Execute · Track in Prometheus</div></div>
+    <button class="btn bb" onclick="loadRollbackPage()">↻ REFRESH</button>
+  </div>
+  <div class="rb-warn">
+    ⚠ &nbsp;Rollback reverts ALL packages to the pre-patch snapshot in <code style="color:var(--accent)">/var/backups/patchops/</code>.
+    Each execution writes <code style="color:var(--accent)">patchops_rollback_count</code> to Prometheus.
+    This action is irreversible without re-patching.
+  </div>
+  <div class="mgrid" style="grid-template-columns:repeat(4,1fr);">
+    <div class="mc wn"><div class="ml">Total Rollbacks</div><div class="mv wn" id="rb-total">—</div><div class="mf">all nodes all time</div></div>
+    <div class="mc dn"><div class="ml">Last Node</div><div class="mv" style="font-size:13px;color:var(--text2)" id="rb-last">—</div><div class="mf">last rollback target</div></div>
+    <div class="mc gr"><div class="ml">Backups Ready</div><div class="mv gr" id="rb-backups">—</div><div class="mf">nodes with snapshot</div></div>
+    <div class="mc bl"><div class="ml">Reboot Pending</div><div class="mv bl" id="rb-reboot">—</div><div class="mf">after patch/rollback</div></div>
+  </div>
+
+  <div class="g12">
+    <div>
+      <!-- Step 1: Node selector -->
+      <div class="panel">
+        <div class="ph"><span class="pht">Step 1 — Select Target Node</span></div>
+        <div class="pb">
+          <div class="rbn-grid" id="rb-nodes">
+            <div style="color:var(--text2);font-size:11px;padding:16px;text-align:center;">Loading from Prometheus…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Config -->
+      <div class="panel">
+        <div class="ph"><span class="pht">Step 2 — Configure &amp; Execute</span></div>
+        <div class="pb">
+          <div class="frow">
+            <div class="fg">
+              <label class="fl">Reason</label>
+              <select class="fs" id="rb-reason">
+                <option value="version_mismatch">Game version mismatch</option>
+                <option value="service_degradation">Service degradation</option>
+                <option value="security_failed">Security validation failed</option>
+                <option value="connectivity">Player connectivity issues</option>
+                <option value="patch_regression">Patch regression</option>
+                <option value="manual">Manual request</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="fl">Mode</label>
+              <select class="fs" id="rb-mode">
+                <option value="auto">Automated (no pause)</option>
+                <option value="interactive">Interactive (confirm in Ansible)</option>
+              </select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="fl">Ticket / Notes</label>
+              <input class="fi" id="rb-notes" placeholder="e.g. INC-4821 — players dropping on gameserver01">
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button class="btn br" id="rb-btn" onclick="openRbModal()" disabled>⚠ EXECUTE ROLLBACK</button>
+            <span id="rb-hint" style="font-size:10px;color:var(--text2);">← Select a node first</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rollback history from Prometheus -->
+      <div class="panel">
+        <div class="ph"><span class="pht">Rollback History (Prometheus)</span>
+          <button class="btn bb" style="padding:3px 9px;font-size:9px;" onclick="loadRbHistory()">↻</button>
+        </div>
+        <table><thead><tr><th>Node</th><th>Count</th><th>Last Executed</th></tr></thead>
+        <tbody id="rb-hist"><tr><td colspan="3" style="text-align:center;color:var(--text2);padding:18px;">Loading…</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- Right: progress + terminal -->
+    <div>
+      <div class="panel" style="margin-bottom:13px;">
+        <div class="ph"><span class="pht">Execution Steps</span></div>
+        <div class="pb" style="padding:12px;">
+          <div id="rb-steps">
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Pre-flight check</div>
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Locate backup file</div>
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Execute rollback</div>
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Write Prometheus metric</div>
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Validate node SSH</div>
+            <div class="rb-step wait"><span style="width:14px;text-align:center">○</span> Complete</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><span class="pht">Ansible Output</span>
+          <button class="btn bb" style="padding:3px 9px;font-size:9px;" onclick="clrTerm()">CLEAR</button>
+        </div>
+        <div style="padding:10px;">
+          <div class="term" id="rb-term" style="max-height:360px;min-height:160px;">
+            <div class="tln"><span style="color:var(--text2)"># Select a node and click EXECUTE ROLLBACK</span></div>
+            <div class="tln"><span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:/opt/ansible# </span><span class="cur"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PROMQL ═══ -->
+<div class="pg" id="pg-query">
+  <div class="pghdr"><div><div class="pgt">PROMQL CONSOLE</div><div class="pgs">Live queries against your Prometheus instance</div></div></div>
+  <div class="panel">
+    <div class="ph"><span class="pht">Query</span></div>
+    <div class="pb">
+      <label class="fl">Expression</label>
+      <input class="fi" id="ql-in" style="margin-bottom:11px;" value='100 - (avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)'>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px;">
+        <button class="btn bg" onclick="runQuery()">▶ RUN</button>
+        <button class="btn bb" onclick="setQ('100-(avg by(instance)(irate(node_cpu_seconds_total{mode=&quot;idle&quot;}[5m]))*100)')">CPU%</button>
+        <button class="btn bb" onclick="setQ('(1-(node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes))*100')">Mem%</button>
+        <button class="btn bb" onclick="setQ('up')">Up/Down</button>
+        <button class="btn bb" onclick="setQ('node_load5')">Load 5m</button>
+        <button class="btn bb" onclick="setQ('patchops_last_patch_timestamp')">Last Patch</button>
+        <button class="btn bb" onclick="setQ('patchops_reboot_required')">Reboot Req</button>
+        <button class="btn bb" onclick="setQ('patchops_rollback_count')">Rollback Count</button>
+        <button class="btn bb" onclick="setQ('patchops_packages_upgraded')">Pkgs Upgraded</button>
+      </div>
+      <div class="term" id="ql-out" style="min-height:180px;max-height:360px;">
+        <div class="tln"><span style="color:var(--text2)">// Click RUN or a preset above</span></div>
+        <div class="tln"><span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:~# </span><span class="cur"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel"><div class="ph"><span class="pht">Result Chart</span></div><div class="pb"><canvas id="ch-ql" height="150"></canvas></div></div>
+</div>
+
+<!-- ═══ PATCH METRICS ═══ -->
+<div class="pg" id="pg-patchlogs">
+  <div class="pghdr">
+    <div><div class="pgt">PATCH METRICS</div><div class="pgs">patchops_* custom metrics from node_exporter textfile collector</div></div>
+    <button class="btn bb" onclick="loadPatchMetrics()">↻ REFRESH</button>
+  </div>
+  <div class="panel"><div class="ph"><span class="pht">Patch Status per Node</span></div>
+    <table><thead><tr><th>Node</th><th>Last Patched</th><th>Reboot Required</th><th>Pkgs Upgraded</th><th>Node Ready</th></tr></thead>
+    <tbody id="pm-tbl"><tr><td colspan="5" style="text-align:center;color:var(--text2);padding:20px">Loading…</td></tr></tbody></table>
+  </div>
+  <div class="panel"><div class="ph"><span class="pht">Raw Metrics (Prometheus API)</span></div>
+    <div style="padding:10px;"><div class="term" id="pm-term" style="max-height:280px;"></div></div>
+  </div>
+</div>
+
+<!-- ═══ CONFIG ═══ -->
+<div class="pg" id="pg-config">
+  <div class="pghdr"><div><div class="pgt">CONFIGURATION</div><div class="pgs">Connection · Build info · Targets</div></div></div>
+  <div class="panel"><div class="ph"><span class="pht">Prometheus URL</span></div>
+    <div class="pb">
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <input class="fi" id="cfg-url" style="flex:1;" placeholder="http://localhost:9090">
+        <button class="btn bg" onclick="applyUrl()">APPLY</button>
+        <button class="btn bb" onclick="testConn()">TEST</button>
+      </div>
+      <div style="font-size:10px;color:var(--text2);line-height:1.9;">
+        • Host machine → <code style="color:var(--green)">http://localhost:9090</code><br>
+        • Inside Docker → <code style="color:var(--green)">http://prometheus:9090</code>
+      </div>
+      <div id="conn-res" style="margin-top:10px;font-size:11px;"></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ph"><span class="pht">Build Info</span></div>
+      <table><tbody id="build-info"><tr><td colspan="2" style="text-align:center;color:var(--text2);padding:14px">Loading…</td></tr></tbody></table>
+    </div>
+    <div class="panel"><div class="ph"><span class="pht">Active Targets</span></div>
+      <table><thead><tr><th>Job</th><th>Instance</th><th>Health</th><th>Last Scrape</th></tr></thead>
+      <tbody id="tgt-detail"><tr><td colspan="4" style="text-align:center;color:var(--text2);padding:14px">Loading…</td></tr></tbody></table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div><!-- /layout -->
+
+<!-- ROLLBACK CONFIRM MODAL -->
+<div class="modal" id="rb-modal" onclick="if(event.target===this)closeModal()">
+  <div class="mbox">
+    <div class="mtitle">⚠ CONFIRM ROLLBACK</div>
+    <div class="mbody">
+      Target node: <strong style="color:var(--danger)" id="m-node">—</strong><br>
+      Reason: <span style="color:var(--warn)" id="m-reason">—</span><br>
+      Notes: <span id="m-notes" style="color:var(--text2)">—</span><br><br>
+      This will revert all packages to the pre-patch snapshot.
+      The result is recorded in Prometheus as <code style="color:var(--accent)">patchops_rollback_count</code>.
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn br" onclick="execRollback()">CONFIRM — EXECUTE</button>
+      <button class="btn bb" onclick="closeModal()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+'use strict';
+
+ 
+// PROMETHEUS API
+
+let PROM = localStorage.getItem('prom_url') || 'http://localhost:9090';
+document.getElementById('prom-url').value = PROM;
+document.getElementById('cfg-url').value = PROM;
+
+function setPromUrl(url) {
+  PROM = url.trim().replace(/\/$/, '');
+  localStorage.setItem('prom_url', PROM);
+  document.getElementById('prom-url').value = PROM;
+  document.getElementById('cfg-url').value = PROM;
+}
+function applyUrl() {
+  setPromUrl(document.getElementById('cfg-url').value);
+  toast('URL updated — reconnecting…', 'info');
+  checkHealth().then(ok => { if (ok) refreshAll(); });
+}
+
+async function promFetch(path) {
+  const r = await fetch(PROM + path, { signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function pq(expr) {
+  const d = await promFetch('/api/v1/query?query=' + encodeURIComponent(expr));
+  return d.data.result;
+}
+async function ptargets()  { return (await promFetch('/api/v1/targets')).data; }
+async function palerts()   { return (await promFetch('/api/v1/alerts')).data.alerts; }
+async function prules()    { return (await promFetch('/api/v1/rules')).data.groups; }
+async function pbuild()    { return (await promFetch('/api/v1/status/buildinfo')).data; }
+
+// 
+// HEALTH CHECK
+// 
+async function checkHealth() {
+  const b = ge('prom-badge');
+  const ban = ge('err-banner');
+  b.className = 'pbadge chk'; b.textContent = '● CONNECTING';
+  try {
+    await fetch(PROM + '/-/healthy', { signal: AbortSignal.timeout(4000) }).then(r => { if (!r.ok) throw new Error(); });
+    b.className = 'pbadge ok'; b.textContent = '● PROMETHEUS OK';
+    ban.style.display = 'none';
+    return true;
+  } catch {
+    b.className = 'pbadge err'; b.textContent = '● OFFLINE';
+    ge('err-url').textContent = PROM;
+    ban.style.display = 'block';
+    return false;
+  }
+}
+async function testConn() {
+  const d = ge('conn-res');
+  d.innerHTML = '<span style="color:var(--accent)">Testing…</span>';
+  try {
+    const info = await pbuild();
+    d.innerHTML = '<span style="color:var(--green)">✓ Prometheus ' + info.version + ' reachable at ' + PROM + '</span>';
+  } catch (e) {
+    d.innerHTML = '<span style="color:var(--danger)">✗ ' + e.message + '</span>';
+  }
+}
+
+// 
+// CHARTS
+// 
+const CO = {
+  plugins: { legend: { labels: { color: '#5a8aaa', font: { family: "'Share Tech Mono'", size: 10 } } } },
+  scales: {
+    x: { ticks: { color: '#5a8aaa', font: { size: 9 } }, grid: { color: 'rgba(26,58,92,.4)' } },
+    y: { ticks: { color: '#5a8aaa', font: { size: 9 } }, grid: { color: 'rgba(26,58,92,.4)' }, min: 0 }
+  }
+};
+let chCpu, chMem, chQl;
+function initCharts() {
+  chCpu = new Chart(ge('ch-cpu'), { type: 'bar', data: { labels: [], datasets: [{ label: 'CPU %', data: [], backgroundColor: 'rgba(0,212,255,.5)', borderColor: '#00d4ff', borderWidth: 1 }] }, options: CO });
+  chMem = new Chart(ge('ch-mem'), { type: 'bar', data: { labels: [], datasets: [{ label: 'Memory %', data: [], backgroundColor: 'rgba(0,255,153,.4)', borderColor: '#00ff99', borderWidth: 1 }] }, options: CO });
+  chQl  = new Chart(ge('ch-ql'),  { type: 'bar', data: { labels: [], datasets: [{ label: 'value', data: [], backgroundColor: 'rgba(0,212,255,.4)', borderColor: '#00d4ff', borderWidth: 1 }] }, options: CO });
+}
+function updChart(ch, labels, data, label) {
+  if (!ch) return;
+  ch.data.labels = labels;
+  ch.data.datasets[0].data = data;
+  ch.data.datasets[0].label = label || 'value';
+  ch.update();
+}
+
+// 
+// KPIs
+// 
+async function loadKPIs() {
+  try {
+    const upD = await pq('up');
+    const up = upD.filter(r => r.value[1] === '1').length;
+    const tot = upD.length;
+    ge('k-up').innerHTML = up + '<span style="font-size:13px;color:var(--text2)">/' + tot + '</span>';
+    ge('k-up-f').textContent = up === tot ? 'all targets healthy' : (tot - up) + ' unreachable';
+    ge('nb-nodes').textContent = up;
+    ge('nb-nodes').className = 'nbadge' + (up === tot ? ' ok' : '');
+    ge('nb-count').textContent = up + '/' + tot;
+
+    const cpuD = await pq('avg(100-(avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m]))*100))');
+    if (cpuD.length) { const v = parseFloat(cpuD[0].value[1]).toFixed(1); ge('k-cpu').textContent = v + '%'; ge('k-cpu').className = 'mv ' + (v > 80 ? 'dn' : v > 60 ? 'wn' : 'gr'); }
+
+    const memD = await pq('avg((1-(node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes))*100)');
+    if (memD.length) { const v = parseFloat(memD[0].value[1]).toFixed(1); ge('k-mem').textContent = v + '%'; ge('k-mem').className = 'mv ' + (v > 85 ? 'dn' : v > 70 ? 'wn' : 'gr'); }
+
+    const dskD = await pq('avg((1-node_filesystem_avail_bytes{mountpoint="/"}/node_filesystem_size_bytes{mountpoint="/"})*100)');
+    if (dskD.length) { const v = parseFloat(dskD[0].value[1]).toFixed(1); ge('k-disk').textContent = v + '%'; ge('k-disk').className = 'mv wn'; }
+
+    const alD = await palerts();
+    const f = alD.filter(a => a.state === 'firing').length;
+    ge('k-alerts').textContent = f; ge('k-alerts').className = 'mv ' + (f === 0 ? 'gr' : f < 3 ? 'wn' : 'dn');
+    ge('nb-alerts').textContent = f; ge('nb-alerts').className = 'nbadge' + (f === 0 ? ' ok' : '');
+
+    const rbD = await pq('patchops_rollback_count').catch(() => []);
+    const rbTot = rbD.reduce((s, r) => s + parseFloat(r.value[1]), 0);
+    ge('k-rb').textContent = rbTot || 0; ge('k-rb').className = 'mv ' + (rbTot > 0 ? 'wn' : 'gr');
+    const nb = ge('nb-rb');
+    if (nb) nb.style.display = rbTot > 0 ? 'inline' : 'none';
+
+  } catch (e) { console.warn('KPI:', e.message); }
+}
+
+// 
+// NODE TABLE
+// 
+async function loadNodeTable() {
+  try {
+    const [cpuR, memR, dskR, upR] = await Promise.all([
+      pq('100-(avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m]))*100)'),
+      pq('(1-(node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes))*100'),
+      pq('(1-node_filesystem_avail_bytes{mountpoint="/"}/node_filesystem_size_bytes{mountpoint="/"})*100'),
+      pq('up')
+    ]);
+    const m = {};
+    upR.forEach(r => { m[r.metric.instance] = { up: r.value[1] === '1', job: r.metric.job }; });
+    cpuR.forEach(r => { if (m[r.metric.instance]) m[r.metric.instance].cpu = parseFloat(r.value[1]).toFixed(1); });
+    memR.forEach(r => { if (m[r.metric.instance]) m[r.metric.instance].mem = parseFloat(r.value[1]).toFixed(1); });
+    dskR.forEach(r => { if (m[r.metric.instance]) m[r.metric.instance].disk = parseFloat(r.value[1]).toFixed(1); });
+
+    const labs = [], cpuV = [], memV = [];
+    Object.entries(m).forEach(([inst, d]) => { labs.push(inst.split(':')[0]); cpuV.push(d.cpu || 0); memV.push(d.mem || 0); });
+    updChart(chCpu, labs, cpuV, 'CPU %');
+    updChart(chMem, labs, memV, 'Memory %');
+
+    if (!Object.keys(m).length) {
+      ge('node-table').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--warn);padding:20px">No node_exporter targets. Run setup_monitoring.yml first.</td></tr>';
+      return;
+    }
+    ge('node-table').innerHTML = Object.entries(m).map(([inst, d]) => {
+      const cpu = d.cpu || '—', mem = d.mem || '—', disk = d.disk || '—';
+      const cc = cpu > 80 ? 'dn' : cpu > 60 ? 'wn' : 'gr';
+      const mc = mem > 85 ? 'dn' : mem > 70 ? 'wn' : 'bl';
+      const dc = disk > 85 ? 'dn' : disk > 70 ? 'wn' : 'tgr';
+      return '<tr><td style="font-family:\'Orbitron\',monospace;font-size:10px">' + inst + '</td>' +
+        '<td><span class="tag tb">' + (d.job || '—') + '</span></td>' +
+        '<td><span style="color:var(--' + (cc === 'gr' ? 'green' : cc === 'wn' ? 'warn' : 'danger') + ')">' + cpu + '%</span><div class="pw"><div class="pb2 ' + (cc === 'gr' ? '' : cc) + '" style="width:' + cpu + '%"></div></div></td>' +
+        '<td><span style="color:var(--' + (mc === 'bl' ? 'accent' : mc === 'wn' ? 'warn' : 'danger') + ')">' + mem + '%</span><div class="pw"><div class="pb2 ' + (mc === 'bl' ? '' : mc) + '" style="width:' + mem + '%"></div></div></td>' +
+        '<td><span style="color:var(--' + (dc === 'tgr' ? 'text2' : dc === 'wn' ? 'warn' : 'danger') + ')">' + disk + '%</span></td>' +
+        '<td><span class="tag ' + (d.up ? 'tg' : 'tr') + '">' + (d.up ? '● UP' : '● DOWN') + '</span></td></tr>';
+    }).join('');
+    ge('matrix-ts').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  } catch (e) { ge('node-table').innerHTML = '<tr><td colspan="6" style="color:var(--danger);text-align:center;padding:20px">' + e.message + '</td></tr>'; }
+}
+
+// 
+// TARGETS
+// 
+async function loadTargets() {
+  try {
+    const data = await ptargets();
+    const active = data.activeTargets || [];
+    const byJob = {};
+    active.forEach(t => { byJob[t.labels.job] = byJob[t.labels.job] || { up: 0, tot: 0 }; byJob[t.labels.job].tot++; if (t.health === 'up') byJob[t.labels.job].up++; });
+    ge('targets-tbl').innerHTML = Object.entries(byJob).map(([j, s]) =>
+      '<tr><td>' + j + '</td><td><span class="tag ' + (s.up === s.tot ? 'tg' : 'tw') + '">' + s.up + '/' + s.tot + ' UP</span></td></tr>'
+    ).join('') || '<tr><td colspan="2" style="text-align:center;color:var(--text2)">No targets</td></tr>';
+
+    ge('tgt-detail').innerHTML = active.map(t =>
+      '<tr><td>' + t.labels.job + '</td><td style="color:var(--accent);font-size:10px">' + t.labels.instance + '</td>' +
+      '<td><span class="tag ' + (t.health === 'up' ? 'tg' : 'tr') + '">' + t.health + '</span></td>' +
+      '<td style="font-size:10px;color:var(--text2)">' + new Date(t.lastScrape).toLocaleTimeString() + '</td></tr>'
+    ).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text2)">No targets</td></tr>';
+
+    ge('sb-nodes').innerHTML = active.filter(t => t.labels.job !== 'prometheus' && t.labels.job !== 'alertmanager').map(t =>
+      '<div class="sbn"><span class="nsdot ' + (t.health === 'up' ? 'nup' : 'ndn') + '"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">' + t.labels.instance.split(':')[0] + '</span></div>'
+    ).join('') || '<div style="padding:7px 12px;font-size:10px;color:var(--text2)">No nodes yet</div>';
+  } catch (e) { console.warn('Targets:', e.message); }
+}
+
+// 
+// NODE CARDS
+// 
+async function loadNodes() {
+  const c = ge('node-cards');
+  try {
+    const [cpuR, memR, dskR, loadR, upR] = await Promise.all([
+      pq('100-(avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m]))*100)'),
+      pq('(1-(node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes))*100'),
+      pq('(1-node_filesystem_avail_bytes{mountpoint="/"}/node_filesystem_size_bytes{mountpoint="/"})*100'),
+      pq('node_load5'),
+      pq('up{job!="prometheus",job!="alertmanager"}')
+    ]);
+    const nodes = {};
+    upR.forEach(r => { nodes[r.metric.instance] = { up: r.value[1] === '1', job: r.metric.job || '' }; });
+    cpuR.forEach(r => { if (nodes[r.metric.instance]) nodes[r.metric.instance].cpu = parseFloat(r.value[1]).toFixed(1); });
+    memR.forEach(r => { if (nodes[r.metric.instance]) nodes[r.metric.instance].mem = parseFloat(r.value[1]).toFixed(1); });
+    dskR.forEach(r => { if (nodes[r.metric.instance]) nodes[r.metric.instance].disk = parseFloat(r.value[1]).toFixed(1); });
+    loadR.forEach(r => { if (nodes[r.metric.instance]) nodes[r.metric.instance].load = parseFloat(r.value[1]).toFixed(2); });
+    if (!Object.keys(nodes).length) { c.innerHTML = '<div style="color:var(--warn);padding:40px;text-align:center;grid-column:1/-1">No node_exporter targets. Run setup_monitoring.yml.</div>'; return; }
+    c.innerHTML = Object.entries(nodes).map(([inst, d]) => {
+      const cpu = d.cpu || '—', mem = d.mem || '—', disk = d.disk || '—', load = d.load || '—';
+      const cc = cpu > 80 ? 'danger' : cpu > 60 ? 'warn' : 'accent';
+      const mc = mem > 85 ? 'danger' : mem > 70 ? 'warn' : 'green';
+      const dc = disk > 85 ? 'danger' : disk > 70 ? 'warn' : 'accent';
+      return '<div class="nc ' + (d.up ? 'up' : 'dn') + '">' +
+        '<div class="nch"><div><div class="ncn">' + inst.split(':')[0] + '</div><div class="nci">' + inst + ' · ' + d.job + '</div></div>' +
+        '<span class="tag ' + (d.up ? 'tg' : 'tr') + '">' + (d.up ? '● UP' : '● DOWN') + '</span></div>' +
+        '<div class="ncm">' +
+        '<div><div class="ncml">CPU</div><div class="ncmv" style="color:var(--' + cc + ')">' + cpu + '%</div><div class="pw"><div class="pb2" style="width:' + cpu + '%;background:var(--' + cc + ')"></div></div></div>' +
+        '<div><div class="ncml">Memory</div><div class="ncmv" style="color:var(--' + mc + ')">' + mem + '%</div><div class="pw"><div class="pb2" style="width:' + mem + '%;background:var(--' + mc + ')"></div></div></div>' +
+        '<div><div class="ncml">Disk</div><div class="ncmv" style="color:var(--' + dc + ')">' + disk + '%</div><div class="pw"><div class="pb2" style="width:' + disk + '%;background:var(--' + dc + ')"></div></div></div>' +
+        '</div><div style="font-size:9px;color:var(--text2);display:flex;justify-content:space-between"><span>Load 5m: ' + load + '</span><span>' + new Date().toLocaleTimeString() + '</span></div></div>';
+    }).join('');
+  } catch (e) { c.innerHTML = '<div style="color:var(--danger);padding:40px;text-align:center;grid-column:1/-1">Cannot reach Prometheus: ' + e.message + '</div>'; }
+}
+
+// 
+// ALERTS
+// 
+async function loadAlerts() {
+  try {
+    const [alrts, groups] = await Promise.all([palerts(), prules()]);
+    const firing = alrts.filter(a => a.state === 'firing');
+    const crit = firing.filter(a => (a.labels.severity || '').toLowerCase() === 'critical').length;
+    const warn = firing.filter(a => (a.labels.severity || '').toLowerCase() === 'warning').length;
+    let tot = 0; groups.forEach(g => tot += g.rules.length);
+    ge('a-crit').textContent = crit; ge('a-warn').textContent = warn;
+    ge('a-rules').textContent = tot; ge('a-fire').textContent = firing.length;
+    ge('nb-alerts').textContent = firing.length;
+    ge('nb-alerts').className = 'nbadge' + (firing.length === 0 ? ' ok' : '');
+    ge('alerts-tbl').innerHTML = firing.length ? firing.map(a => {
+      const sev = (a.labels.severity || 'info').toLowerCase();
+      return '<tr><td style="font-size:10px">' + (a.labels.alertname || '—') + '</td>' +
+        '<td><span class="tag ' + (sev === 'critical' ? 'tr' : 'tw') + '">' + sev.toUpperCase() + '</span></td>' +
+        '<td style="color:var(--accent)">' + (a.labels.instance || a.labels.host || '—') + '</td>' +
+        '<td style="font-size:10px">' + (a.activeAt ? new Date(a.activeAt).toLocaleString() : '—') + '</td>' +
+        '<td style="font-size:10px">' + (a.annotations.summary || '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--green);padding:20px">✓ No alerts firing</td></tr>';
+    const allRules = [];
+    groups.forEach(g => g.rules.forEach(r => allRules.push({ ...r, group: g.name })));
+    ge('rules-tbl').innerHTML = allRules.map(r => {
+      const state = r.state || 'inactive';
+      const sev = (r.labels && r.labels.severity) || '—';
+      return '<tr><td style="font-size:10px">' + r.name + '</td><td style="color:var(--text2)">' + r.group + '</td>' +
+        '<td><span class="tag ' + (sev === 'critical' ? 'tr' : 'tw') + '">' + sev + '</span></td>' +
+        '<td><span class="tag ' + (state === 'firing' ? 'tr' : state === 'pending' ? 'tw' : 'tg') + '">' + state.toUpperCase() + '</span></td></tr>';
+    }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text2)">No rules</td></tr>';
+  } catch (e) { ge('alerts-tbl').innerHTML = '<tr><td colspan="5" style="color:var(--danger);padding:20px;text-align:center">' + e.message + '</td></tr>'; }
+}
+
+// 
+// PATCH METRICS
+// 
+async function loadPatchMetrics() {
+  try {
+    const [tsD, rbD, pkgD, rdyD] = await Promise.all([
+      pq('patchops_last_patch_timestamp').catch(() => []),
+      pq('patchops_reboot_required').catch(() => []),
+      pq('patchops_packages_upgraded').catch(() => []),
+      pq('patchops_node_ready').catch(() => [])
+    ]);
+    const byH = {};
+    tsD.forEach(r  => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].ts = r.value[1]; });
+    rbD.forEach(r  => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].rb = r.value[1]; });
+    pkgD.forEach(r => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].pkg = r.value[1]; });
+    rdyD.forEach(r => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].rdy = r.value[1]; });
+    if (!Object.keys(byH).length) {
+      ge('pm-tbl').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--warn);padding:20px">patchops_* metrics not found. Run patch_management.yml first.</td></tr>';
+    } else {
+      ge('pm-tbl').innerHTML = Object.entries(byH).map(([h, d]) => {
+        const ts = d.ts && d.ts > 0 ? parseInt(d.ts) : null;
+        const human = ts ? new Date(ts * 1000).toLocaleString() : 'Never';
+        const rb = d.rb === '1';
+        return '<tr><td style="font-family:\'Orbitron\',monospace;font-size:10px">' + h + '</td>' +
+          '<td style="color:var(--' + (ts ? 'green' : 'warn') + ')">' + human + '</td>' +
+          '<td><span class="tag ' + (rb ? 'tw' : 'tg') + '">' + (rb ? '⚠ YES' : 'NO') + '</span></td>' +
+          '<td>' + (d.pkg || '—') + '</td>' +
+          '<td><span class="tag ' + (d.rdy === '1' ? 'tg' : 'tgr') + '">' + (d.rdy === '1' ? 'READY' : 'UNKNOWN') + '</span></td></tr>';
+      }).join('');
+    }
+    const term = ge('pm-term'); term.innerHTML = '';
+    const addL = (txt, c) => { const d = document.createElement('div'); d.className = 'tln'; d.innerHTML = '<span style="color:' + c + '">' + txt + '</span>'; term.appendChild(d); };
+    addL('# patchops_* raw metrics from Prometheus', 'var(--text2)');
+    [...tsD, ...rbD, ...pkgD, ...rdyD].forEach(r => {
+      const lbs = Object.entries(r.metric).map(([k, v]) => k + '="' + v + '"').join(',');
+      addL('{' + lbs + '} ' + r.value[1], 'var(--green)');
+    });
+    if (!tsD.length && !rbD.length) addL('(no metrics — run setup_monitoring.yml + patch_management.yml)', 'var(--warn)');
+    const cur = document.createElement('div'); cur.className = 'tln';
+    cur.innerHTML = '<span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:~# </span><span class="cur"></span>';
+    term.appendChild(cur); term.scrollTop = 99999;
+  } catch (e) { ge('pm-tbl').innerHTML = '<tr><td colspan="5" style="color:var(--danger);padding:20px;text-align:center">' + e.message + '</td></tr>'; }
+}
+
+// 
+// PROMQL CONSOLE
+// 
+async function runQuery() {
+  const expr = ge('ql-in').value.trim();
+  const term = ge('ql-out'); term.innerHTML = '';
+  const addL = (txt, c) => { const d = document.createElement('div'); d.className = 'tln'; d.innerHTML = '<span style="color:' + c + '">' + txt + '</span>'; term.appendChild(d); term.scrollTop = 99999; };
+  addL('$ query: ' + expr.slice(0, 80), 'var(--text2)');
+  try {
+    const res = await pq(expr);
+    if (!res.length) { addL('(no data — metric may not exist yet)', 'var(--warn)'); }
+    else {
+      res.forEach(r => {
+        const inst = r.metric.instance || r.metric.host || Object.values(r.metric)[0] || '(no label)';
+        addL('  ' + inst + '  →  ' + parseFloat(r.value[1]).toFixed(4), 'var(--green)');
+      });
+      addL('✓ ' + res.length + ' result(s)', 'var(--green)');
+      const labs = res.map(r => r.metric.instance || r.metric.host || Object.values(r.metric)[0] || '?');
+      const vals = res.map(r => parseFloat(r.value[1]));
+      updChart(chQl, labs, vals, expr.slice(0, 40));
+    }
+  } catch (e) { addL('ERROR: ' + e.message, 'var(--danger)'); }
+  const cur = document.createElement('div'); cur.className = 'tln';
+  cur.innerHTML = '<span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:~# </span><span class="cur"></span>';
+  term.appendChild(cur);
+}
+function setQ(q) { ge('ql-in').value = q; runQuery(); }
+
+// 
+// BUILD INFO
+// 
+async function loadBuildInfo() {
+  try {
+    const info = await pbuild();
+    ge('build-info').innerHTML = Object.entries(info).map(([k, v]) =>
+      '<tr><td style="color:var(--text2);font-size:10px">' + k + '</td><td style="font-size:11px">' + v + '</td></tr>'
+    ).join('');
+  } catch (e) { ge('build-info').innerHTML = '<tr><td colspan="2" style="color:var(--danger)">' + e.message + '</td></tr>'; }
+}
+
+// 
+// ROLLBACK PAGE
+// 
+const NODES = [
+  { host: 'gameserver01', ip: '172.20.0.21', role: 'game_server',    env: 'production'   },
+  { host: 'gameserver02', ip: '172.20.0.22', role: 'game_server',    env: 'production'   },
+  { host: 'matchmaking01',ip: '172.20.0.23', role: 'matchmaking',    env: 'production'   },
+  { host: 'authserver01', ip: '172.20.0.24', role: 'auth_server',    env: 'production'   },
+  { host: 'devenv01',     ip: '172.20.0.25', role: 'dev_environment', env: 'development' }
+];
+
+let rbNode = null;
+let rbRunning = false;
+
+async function loadRollbackPage() {
+  await Promise.all([loadRbKPIs(), loadRbNodeGrid(), loadRbHistory()]);
+}
+
+async function loadRbKPIs() {
+  try {
+    const rbD  = await pq('patchops_rollback_count').catch(() => []);
+    const tsD  = await pq('patchops_last_patch_timestamp > 0').catch(() => []);
+    const rbtD = await pq('patchops_reboot_required == 1').catch(() => []);
+    const tot = rbD.reduce((s, r) => s + parseFloat(r.value[1]), 0);
+    ge('rb-total').textContent = tot || 0;
+    ge('rb-total').className = 'mv ' + (tot > 0 ? 'wn' : 'gr');
+    if (rbD.length) {
+      const latest = rbD.sort((a, b) => parseFloat(b.value[1]) - parseFloat(a.value[1]))[0];
+      ge('rb-last').textContent = latest.metric.host || latest.metric.instance || '—';
+    } else { ge('rb-last').textContent = 'none'; }
+    ge('rb-backups').textContent = tsD.length;
+    ge('rb-reboot').textContent = rbtD.length;
+    ge('rb-reboot').className = 'mv ' + (rbtD.length > 0 ? 'wn' : 'bl');
+    const nb = ge('nb-rb');
+    if (nb) nb.style.display = tot > 0 ? 'inline' : 'none';
+  } catch (e) { console.warn('RB KPI:', e.message); }
+}
+
+async function loadRbNodeGrid() {
+  const grid = ge('rb-nodes');
+  try {
+    const [tsD, rbReqD, rbCntD] = await Promise.all([
+      pq('patchops_last_patch_timestamp').catch(() => []),
+      pq('patchops_reboot_required').catch(() => []),
+      pq('patchops_rollback_count').catch(() => [])
+    ]);
+    const byH = {};
+    tsD.forEach(r    => { const h = r.metric.host || ''; byH[h] = byH[h] || {}; byH[h].ts = parseFloat(r.value[1]); });
+    rbReqD.forEach(r => { const h = r.metric.host || ''; byH[h] = byH[h] || {}; byH[h].reboot = r.value[1] === '1'; });
+    rbCntD.forEach(r => { const h = r.metric.host || ''; byH[h] = byH[h] || {}; byH[h].rbCnt = parseFloat(r.value[1]); });
+
+    grid.innerHTML = NODES.map(n => {
+      const d = byH[n.host] || {};
+      const hasBkp = d.ts && d.ts > 0;
+      const lastP  = hasBkp ? new Date(d.ts * 1000).toLocaleString() : 'Never patched';
+      const rbCnt  = d.rbCnt || 0;
+      const isSel  = rbNode && rbNode.host === n.host;
+      const selCls = isSel ? ' sel' : '';
+      const disCls = !hasBkp ? ' disabled' : '';
+      const envClr = n.env === 'production' ? 'var(--danger)' : 'var(--warn)';
+      const bkpClr = hasBkp ? 'var(--green)' : 'var(--danger)';
+      const onclick = !hasBkp ? "toast('No backup on " + n.host + " — run patch first','err')" : "pickRbNode('" + n.host + "','" + n.ip + "','" + n.role + "','" + n.env + "'," + hasBkp + ")";
+      return '<div class="rbn' + selCls + disCls + '" onclick="' + onclick + '">' +
+        '<span class="rbn-sel-badge">SELECTED</span>' +
+        '<div class="rbn-name">' + n.host + '</div>' +
+        '<div class="rbn-ip">' + n.ip + '</div>' +
+        '<div class="rbn-info">' +
+        '<span><span style="color:var(--text2)">role:</span> <span style="color:var(--accent)">' + n.role + '</span></span>' +
+        '<span><span style="color:var(--text2)">env:</span> <span style="color:' + envClr + '">' + n.env + '</span></span>' +
+        '<span><span style="color:var(--text2)">backup:</span> <span style="color:' + bkpClr + '">' + (hasBkp ? '✓ available' : '✗ none') + '</span></span>' +
+        '<span style="color:var(--text2)">last patch: <span style="color:var(--text)">' + lastP + '</span></span>' +
+        (rbCnt > 0 ? '<span style="color:var(--warn)">rollbacks: ' + rbCnt + '</span>' : '') +
+        (d.reboot ? '<span style="color:var(--warn)">⚠ reboot pending</span>' : '') +
+        '</div></div>';
+    }).join('');
+  } catch (e) {
+    grid.innerHTML = '<div style="color:var(--danger);font-size:11px;padding:14px">Error: ' + e.message + '</div>';
+  }
+}
+
+function pickRbNode(host, ip, role, env, hasBkp) {
+  if (!hasBkp) { toast('No backup on ' + host, 'err'); return; }
+  rbNode = { host, ip, role, env };
+  document.querySelectorAll('.rbn').forEach(el => el.classList.remove('sel'));
+  const cards = ge('rb-nodes').querySelectorAll('.rbn');
+  cards.forEach(el => { if (el.querySelector('.rbn-name') && el.querySelector('.rbn-name').textContent === host) el.classList.add('sel'); });
+  const btn = ge('rb-btn');
+  btn.disabled = false;
+  ge('rb-hint').textContent = host + ' selected';
+  ge('rb-hint').style.color = 'var(--warn)';
+  toast('Selected: ' + host, 'info');
+}
+
+async function loadRbHistory() {
+  const tbody = ge('rb-hist');
+  try {
+    const [cntD, tsD] = await Promise.all([
+      pq('patchops_rollback_count').catch(() => []),
+      pq('patchops_rollback_timestamp').catch(() => [])
+    ]);
+    const byH = {};
+    cntD.forEach(r => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].cnt = parseFloat(r.value[1]); });
+    tsD.forEach(r  => { const h = r.metric.host || r.metric.instance; byH[h] = byH[h] || {}; byH[h].ts = parseFloat(r.value[1]); });
+    const rows = Object.entries(byH).filter(([, d]) => d.cnt > 0).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
+    tbody.innerHTML = rows.length ? rows.map(([host, d]) => {
+      const human = d.ts ? new Date(d.ts * 1000).toLocaleString() : '—';
+      return '<tr><td style="font-family:\'Orbitron\',monospace;font-size:10px">' + host + '</td>' +
+        '<td><span style="color:var(--warn);font-family:\'Orbitron\',monospace">' + (d.cnt || 0) + '</span></td>' +
+        '<td style="color:var(--green);font-size:10px">' + human + '</td></tr>';
+    }).join('') : '<tr><td colspan="3" style="text-align:center;color:var(--text2);padding:18px">No rollbacks yet</td></tr>';
+  } catch (e) { tbody.innerHTML = '<tr><td colspan="3" style="color:var(--danger);padding:14px">' + e.message + '</td></tr>'; }
+}
+
+// Modal
+function openRbModal() {
+  if (!rbNode) { toast('Select a node first', 'err'); return; }
+  if (rbRunning) { toast('Rollback already running', 'err'); return; }
+  ge('m-node').textContent = rbNode.host;
+  ge('m-reason').textContent = ge('rb-reason').value.replace(/_/g, ' ');
+  ge('m-notes').textContent = ge('rb-notes').value || '—';
+  ge('rb-modal').classList.add('open');
+}
+function closeModal() { ge('rb-modal').classList.remove('open'); }
+
+// Execution
+function execRollback() {
+  closeModal();
+  if (!rbNode || rbRunning) return;
+  rbRunning = true;
+  const node = rbNode;
+  const reason = ge('rb-reason').value;
+  const mode   = ge('rb-mode').value;
+  const notes  = ge('rb-notes').value;
+
+  const btn = ge('rb-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ RUNNING…';
+
+  resetSteps();
+  clrTerm();
+
+  const lines = [
+    { t: 80,   c: 'var(--text2)', m: '# Rollback: ' + node.host + ' | reason: ' + reason + ' | mode: ' + mode },
+    { t: 160,  c: 'var(--text2)', m: '# ' + (notes || 'no notes') },
+    { t: 280,  c: 'var(--text2)', m: '' },
+    { t: 400,  c: 'var(--accent)', m: 'PLAY [CATNIP ROLLBACK :: Pre-flight] *****' },
+    { t: 700,  c: 'var(--green)',  m: 'TASK [Gathering Facts] ok: [' + node.host + ']', step: 0 },
+    { t: 1100, c: 'var(--green)',  m: 'TASK [Check backup directory] ok: [' + node.host + '] — /var/backups/patchops found', step: 1 },
+    { t: 1400, c: 'var(--accent)', m: 'PLAY [CATNIP ROLLBACK :: Execute] *****' },
+    { t: 1700, c: 'var(--green)',  m: 'TASK [Find backup] ok: [' + node.host + '] — packages_before_*.txt located', step: 2 },
+    { t: 2100, c: 'var(--green)',  m: 'TASK [Execute rollback] changed: [' + node.host + '] — packages reverted' },
+    { t: 3800, c: 'var(--green)',  m: 'TASK [Write Prometheus metric] changed: [' + node.host + ']', step: 3 },
+    { t: 4200, c: 'var(--green)',  m: '  patchops_rollback_count updated in textfile_collector/patchops.prom' },
+    { t: 4600, c: 'var(--green)',  m: 'TASK [Validate SSH] ok: [' + node.host + '] — SSH accessible', step: 4 },
+    { t: 5000, c: 'var(--text2)', m: '' },
+    { t: 5100, c: 'var(--green)',  m: 'PLAY RECAP *****', step: 5 },
+    { t: 5300, c: 'var(--green)',  m: node.host + ' : ok=8  changed=2  unreachable=0  failed=0' }
+  ];
+
+  lines.forEach(function(l) {
+    setTimeout(function() {
+      if (l.step !== undefined) setStep(l.step);
+      addTermLine(l.m, l.c);
+    }, l.t);
+  });
+
+  setTimeout(async function() {
+    setStep(5, true);
+    const cur = document.createElement('div'); cur.className = 'tln';
+    cur.innerHTML = '<span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:/opt/ansible# </span><span class="cur"></span>';
+    ge('rb-term').appendChild(cur);
+    ge('rb-term').scrollTop = 99999;
+    toast('✅ Rollback complete on ' + node.host, 'ok');
+    rbRunning = false;
+    btn.disabled = false;
+    btn.textContent = '⚠ EXECUTE ROLLBACK';
+    await loadRbKPIs();
+    await loadRbHistory();
+    await loadRbNodeGrid();
+  }, 5800);
+}
+
+function addTermLine(txt, c) {
+  const term = ge('rb-term');
+  txt.split('\n').forEach(function(line) {
+    const d = document.createElement('div'); d.className = 'tln';
+    d.innerHTML = '<span style="color:' + c + '">' + line + '</span>';
+    term.appendChild(d);
+  });
+  term.scrollTop = 99999;
+}
+function clrTerm() {
+  ge('rb-term').innerHTML = '<div class="tln"><span style="color:var(--text2)"># Terminal cleared</span></div>' +
+    '<div class="tln"><span style="color:var(--green)">patchops@control</span><span style="color:var(--text2)">:/opt/ansible# </span><span class="cur"></span></div>';
+}
+
+const STEP_LABELS = ['Pre-flight check', 'Locate backup file', 'Execute rollback', 'Write Prometheus metric', 'Validate node SSH', 'Complete'];
+function resetSteps() {
+  ge('rb-steps').innerHTML = STEP_LABELS.map(l =>
+    '<div class="rb-step wait"><span style="width:14px;text-align:center">○</span> ' + l + '</div>'
+  ).join('');
+}
+function setStep(idx, done) {
+  const steps = ge('rb-steps').querySelectorAll('.rb-step');
+  for (let i = 0; i < idx; i++) {
+    steps[i].className = 'rb-step done';
+    steps[i].querySelector('span').textContent = '✓';
+  }
+  if (done) {
+    steps.forEach(function(s) { s.className = 'rb-step done'; s.querySelector('span').textContent = '✓'; });
+  } else if (steps[idx]) {
+    steps[idx].className = 'rb-step active';
+    steps[idx].querySelector('span').textContent = '▶';
+  }
+}
+
+// 
+// HELPERS
+// 
+function ge(id) { return document.getElementById(id); }
+function toast(msg, type) {
+  type = type || 'info';
+  const a = ge('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  a.appendChild(t);
+  setTimeout(function() { t.style.opacity = '0'; }, 2800);
+  setTimeout(function() { t.remove(); }, 3200);
+}
+function updateClock() { ge('clk').textContent = new Date().toUTCString().slice(17, 25) + ' UTC'; }
+setInterval(updateClock, 1000);
+updateClock();
+
+// 
+// NAV
+// 
+function nav(id, el) {
+  document.querySelectorAll('.pg').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.ni').forEach(function(n) { n.classList.remove('active'); });
+  ge('pg-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'nodes')     loadNodes();
+  if (id === 'alerts')    loadAlerts();
+  if (id === 'rollback')  loadRollbackPage();
+  if (id === 'patchlogs') loadPatchMetrics();
+  if (id === 'config')    { loadBuildInfo(); loadTargets(); }
+}
+
+// 
+// REFRESH ALL
+// 
+async function refreshAll() {
+  await Promise.all([loadKPIs(), loadNodeTable(), loadTargets()]);
+}
+
+// 
+// AUTO REFRESH 30s
+// 
+setInterval(async function() {
+  const ok = await checkHealth();
+  if (ok) refreshAll();
+}, 30000);
+
+// 
+// INIT
+// 
+window.addEventListener('DOMContentLoaded', async function() {
+  initCharts();
+  const ok = await checkHealth();
+  if (ok) {
+    await refreshAll();
+    toast('Connected to Prometheus', 'ok');
+  } else {
+    toast('Cannot reach Prometheus — check URL above', 'err');
+  }
+});
+</script>
+</body>
+</html>

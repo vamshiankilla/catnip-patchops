@@ -1,0 +1,18 @@
+---
+# Directories 
+patch_log_dir:    /var/log/patchops
+backup_dir:       /var/backups/patchops
+state_file_dir:   /var/lib/patchops
+patch_log_file:   "{{ patch_log_dir }}/patch.log"
+
+#  Patch behaviour 
+patch_max_concurrent:       5
+patch_window_hours:         2
+reboot_after_kernel_patch:  true
+reboot_timeout:             300
+reboot_test_command:        uptime
+security_patch_auto_approve: true
+patch_success_threshold:    95
+
+#  node_exporter 
+node_exporter_port:         9100

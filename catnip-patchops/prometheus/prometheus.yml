@@ -1,0 +1,81 @@
+# prometheus.yml — Catnip Games International PatchOps
+# Scrapes all 5 managed nodes + self + alertmanager
+
+
+global:
+  scrape_interval:     15s   # Default scrape every 15s
+  evaluation_interval: 15s   # Evaluate alert rules every 15s
+  scrape_timeout:      10s
+  external_labels:
+    environment: "catnip-patchops-lab"
+    project: "catnip-games-international"
+
+#  Alertmanager 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "alertmanager:9093"
+
+#  Alert Rules 
+rule_files:
+  - "rules/patch_alerts.yml"
+  - "rules/system_alerts.yml"
+
+#  Scrape Configs 
+scrape_configs:
+
+  # Prometheus scrapes itself
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  #  Game Servers 
+  - job_name: "game_servers"
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - "node01:9100"
+          - "node02:9100"
+        labels:
+          role: "game_server"
+          env:  "production"
+          datacenter: "DC1"
+
+  #  Matchmaking 
+  - job_name: "matchmaking"
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - "node03:9100"
+        labels:
+          role: "matchmaking"
+          env:  "production"
+          datacenter: "DC1"
+
+  #  Auth Server 
+  - job_name: "auth_servers"
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - "node04:9100"
+        labels:
+          role: "auth_server"
+          env:  "production"
+          datacenter: "DC2"
+
+  #  Dev Environments 
+  - job_name: "dev_environments"
+    scrape_interval: 30s
+    static_configs:
+      - targets:
+          - "node05:9100"
+        labels:
+          role: "dev_environment"
+          env:  "development"
+          datacenter: "DC2"
+
+  #  Alertmanager 
+  - job_name: "alertmanager"
+    static_configs:
+      - targets: ["alertmanager:9093"]

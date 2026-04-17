@@ -1,0 +1,120 @@
+---
+# patch_management.yml — Catnip Games PatchOps
+# Pre-flight → Production (rolling) → Dev → Post-flight report
+
+
+- name: "CATNIP PATCHOPS :: Pre-flight Checks"
+  hosts: managed
+  gather_facts: true
+  serial: "{{ patch_max_concurrent | default(5) }}"
+  tags: [preflight, always]
+
+  vars:
+    patch_log_dir:  /var/log/patchops
+    backup_dir:     /var/backups/patchops
+    state_file_dir: /var/lib/patchops
+    patch_log_file: /var/log/patchops/patch.log
+
+  tasks:
+    - name: Create patchops directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ patch_log_dir }}"
+        - "{{ backup_dir }}"
+        - "{{ state_file_dir }}"
+        - /var/lib/node_exporter/textfile_collector
+
+    - name: Record pre-patch system state
+      shell: |
+        echo "=== PRE-PATCH $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" > {{ state_file_dir }}/pre_patch_state.txt
+        uptime     >> {{ state_file_dir }}/pre_patch_state.txt
+        df -h      >> {{ state_file_dir }}/pre_patch_state.txt
+        free -h    >> {{ state_file_dir }}/pre_patch_state.txt
+        dpkg -l | wc -l >> {{ state_file_dir }}/pre_patch_state.txt
+      changed_when: false
+
+    - name: Check available disk space (need at least 500MB)
+      shell: df / --output=avail | tail -1
+      register: disk_avail
+      changed_when: false
+      failed_when: (disk_avail.stdout | trim | int) < 512000
+
+    - name: Save pre-patch package list
+      shell: dpkg -l > {{ backup_dir }}/packages_before_{{ ansible_date_time.epoch }}.txt
+      changed_when: false
+
+    - name: Log patch start
+      lineinfile:
+        path: "{{ patch_log_file }}"
+        line: "[{{ ansible_date_time.iso8601 }}] PATCH_START host={{ inventory_hostname }}"
+        create: true
+
+
+- name: "CATNIP PATCHOPS :: Patch Production Nodes (Rolling)"
+  hosts: production
+  gather_facts: true
+  serial: 1
+  max_fail_percentage: 20
+  tags: [patch, production]
+
+  roles:
+    - role: patch_management
+
+  post_tasks:
+    - name: Verify SSH still accessible after patch
+      wait_for_connection:
+        timeout: 60
+
+    - name: Log production patch success
+      lineinfile:
+        path: "{{ patch_log_file }}"
+        line: "[{{ ansible_date_time.iso8601 }}] PATCH_OK host={{ inventory_hostname }} env=production"
+        create: true
+
+
+- name: "CATNIP PATCHOPS :: Patch Dev Environments"
+  hosts: dev_environments
+  gather_facts: true
+  serial: "{{ patch_max_concurrent | default(5) }}"
+  tags: [patch, dev]
+
+  roles:
+    - role: patch_management
+
+  post_tasks:
+    - name: Log dev patch success
+      lineinfile:
+        path: "{{ patch_log_file }}"
+        line: "[{{ ansible_date_time.iso8601 }}] PATCH_OK host={{ inventory_hostname }} env=dev"
+        create: true
+
+
+- name: "CATNIP PATCHOPS :: Post-flight Report"
+  hosts: managed
+  gather_facts: true
+  tags: [postflight, report]
+
+  vars:
+    patch_log_file: /var/log/patchops/patch.log
+
+  tasks:
+    - name: Verify SSH accessible
+      wait_for_connection:
+        timeout: 60
+
+    - name: Show patch summary per host
+      debug:
+        msg: |
+          ✅ {{ inventory_hostname }}
+             Kernel : {{ ansible_kernel }}
+             Uptime : {{ ansible_uptime_seconds }}s
+             Groups : {{ group_names | join(', ') }}
+
+    - name: Log patch complete
+      lineinfile:
+        path: "{{ patch_log_file }}"
+        line: "[{{ ansible_date_time.iso8601 }}] PATCH_COMPLETE host={{ inventory_hostname }} kernel={{ ansible_kernel }}"
+        create: true

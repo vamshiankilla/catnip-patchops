@@ -1,0 +1,12 @@
+# group_vars/production.yml  — production-specific overrides
+
+# Production: stricter patch policy
+patch_max_concurrent: 2         # rolling: max 2 at a time in prod
+pre_patch_snapshot: true        # always snapshot before patching
+post_patch_validation: true
+canary_enabled: true            # patch 1 node first, check, then rest
+
+# Alert thresholds
+alert_cpu_threshold: 80
+alert_memory_threshold: 85
+alert_disk_threshold: 90

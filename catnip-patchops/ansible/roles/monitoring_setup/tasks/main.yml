@@ -1,0 +1,100 @@
+---
+# roles/monitoring_setup/tasks/main.yml
+# Docker-aware: uses direct process launch, not systemd
+
+
+- name: Create node_exporter user
+  user:
+    name: node_exporter
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+  ignore_errors: true
+
+- name: Create textfile_collector directory
+  file:
+    path: /var/lib/node_exporter/textfile_collector
+    state: directory
+    mode: "0755"
+
+- name: Create patchops directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /var/log/patchops
+    - /var/backups/patchops
+    - /var/lib/patchops
+
+- name: Check if node_exporter binary exists
+  stat:
+    path: /usr/local/bin/node_exporter
+  register: ne_binary
+
+- name: Warn if node_exporter binary missing
+  debug:
+    msg: >
+      WARNING: node_exporter binary not found on {{ inventory_hostname }}.
+      Metrics will not be collected. The binary should have been downloaded
+      during docker build. Check your internet connection and rebuild.
+  when: not ne_binary.stat.exists
+
+# Check if node_exporter process is already running 
+- name: Check if node_exporter is already running
+  shell: pgrep -x node_exporter > /dev/null 2>&1 && echo "running" || echo "stopped"
+  register: ne_running
+  changed_when: false
+  when: ne_binary.stat.exists
+
+- name: Start node_exporter directly (Docker — no systemd)
+  shell: |
+    nohup /usr/local/bin/node_exporter \
+      --web.listen-address=":{{ node_exporter_port | default(9100) }}" \
+      --collector.textfile.directory=/var/lib/node_exporter/textfile_collector \
+      > /var/log/patchops/node_exporter.log 2>&1 &
+    echo $!
+  register: ne_pid
+  when:
+    - ne_binary.stat.exists
+    - ne_running.stdout == "stopped"
+
+- name: Confirm node_exporter is now running
+  shell: pgrep -x node_exporter
+  register: ne_check
+  changed_when: false
+  failed_when: ne_check.rc != 0
+  when: ne_binary.stat.exists
+  retries: 3
+  delay: 2
+  until: ne_check.rc == 0
+
+- name: Verify node_exporter HTTP endpoint responds
+  uri:
+    url: "http://localhost:{{ node_exporter_port | default(9100) }}/metrics"
+    status_code: 200
+  register: ne_http
+  retries: 5
+  delay: 2
+  until: ne_http.status == 200
+  when: ne_binary.stat.exists
+
+- name: Report node_exporter status
+  debug:
+    msg: "✅ node_exporter running on {{ inventory_hostname }}:{{ node_exporter_port | default(9100) }}"
+  when: ne_binary.stat.exists
+
+# Write patchops custom metrics 
+- name: Write initial patchops metric file
+  copy:
+    dest: /var/lib/node_exporter/textfile_collector/patchops.prom
+    content: |
+      # HELP patchops_node_ready Node is registered with PatchOps monitoring
+      # TYPE patchops_node_ready gauge
+      patchops_node_ready{host="{{ inventory_hostname }}",role="{{ group_names | reject('equalto','managed') | reject('equalto','production') | first | default('unknown') }}"} 1
+      # HELP patchops_last_patch_timestamp Unix timestamp of last successful patch (0 = never patched)
+      # TYPE patchops_last_patch_timestamp gauge
+      patchops_last_patch_timestamp{host="{{ inventory_hostname }}"} 0
+      # HELP patchops_reboot_required Whether node requires reboot (1=yes, 0=no)
+      # TYPE patchops_reboot_required gauge
+      patchops_reboot_required{host="{{ inventory_hostname }}"} 0

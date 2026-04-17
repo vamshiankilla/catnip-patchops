@@ -1,0 +1,83 @@
+# ============================================================
+# rules/patch_alerts.yml — PatchOps-specific alert rules
+# ============================================================
+
+groups:
+  - name: patchops.patch_compliance
+    interval: 30s
+    rules:
+
+      # Alert if a node hasn't been patched in 7 days
+      - alert: NodeNotPatchedRecently
+        expr: |
+          (time() - patchops_last_patch_timestamp) > (7 * 24 * 3600)
+          and patchops_last_patch_timestamp > 0
+        for: 1h
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Node {{ $labels.host }} not patched recently"
+          description: "{{ $labels.host }} was last patched {{ $value | humanizeDuration }} ago. Patch compliance at risk."
+
+      # Alert if patch deployment failure rate exceeds 5%
+      - alert: PatchDeploymentFailureRateHigh
+        expr: |
+          (sum(patchops_packages_upgraded == 0) by (host))
+          / (count(patchops_node_ready) by (host)) * 100 > 5
+        for: 15m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Patch failure rate exceeds 5% threshold"
+          description: "Current patch failure rate is {{ $value }}%. SLA requires 95% success rate."
+
+      # Alert if node requires reboot after patch
+      - alert: NodeRebootRequired
+        expr: patchops_reboot_required == 1
+        for: 2h
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Node {{ $labels.host }} requires reboot"
+          description: "{{ $labels.host }} has been pending reboot for over 2 hours after patching."
+
+      # Alert if a rollback was triggered
+      - alert: PatchRollbackTriggered
+        expr: increase(patchops_rollback_count[1h]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Patch rollback triggered on {{ $labels.host }}"
+          description: "A rollback was executed on {{ $labels.host }}. Investigate patch failure immediately."
+
+  - name: patchops.node_availability
+    rules:
+
+      # Alert if a managed node goes down
+      - alert: ManagedNodeDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Managed node {{ $labels.instance }} is DOWN"
+          description: "Node {{ $labels.instance }} ({{ $labels.role }}) has been unreachable for 2+ minutes."
+
+      # Alert if patch window exceeded 2 hours
+      - alert: PatchWindowExceeded
+        expr: |
+          (time() - patchops_last_patch_timestamp) > 7200
+          and patchops_last_patch_timestamp > (time() - 86400)
+        for: 0m
+        labels:
+          severity: warning
+          team: devops
+        annotations:
+          summary: "Patch window exceeded on {{ $labels.host }}"
+          description: "Patching on {{ $labels.host }} has taken longer than the 2-hour window."

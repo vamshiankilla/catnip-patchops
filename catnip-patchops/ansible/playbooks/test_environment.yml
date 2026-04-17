@@ -1,0 +1,160 @@
+---
+# test_environment.yml
+# Validates all 5 nodes: SSH, Python, directories, apt, Prometheus
+
+
+- name: "CATNIP TEST :: Node Connectivity"
+  hosts: managed
+  gather_facts: true
+  tags: [test, connectivity]
+
+  tasks:
+    - name: Ping all managed nodes
+      ping:
+      register: ping_result
+
+    - name: Assert ping success
+      assert:
+        that: ping_result.ping == "pong"
+        fail_msg:    "FAIL: {{ inventory_hostname }} is unreachable"
+        success_msg: "PASS: {{ inventory_hostname }} ping OK"
+
+    - name: Check Python version
+      command: python3 --version
+      register: py_ver
+      changed_when: false
+
+    - name: Check OS info
+      debug:
+        msg: |
+          ✅ {{ inventory_hostname }} ({{ ansible_host }})
+             OS:     {{ ansible_distribution }} {{ ansible_distribution_version }}
+             Python: {{ py_ver.stdout }}
+             Kernel: {{ ansible_kernel }}
+             Memory: {{ ansible_memtotal_mb }} MB
+             CPU:    {{ ansible_processor_vcpus }} vCPU
+
+
+- name: "CATNIP TEST :: Create & Verify Directory Structure"
+  hosts: managed
+  gather_facts: false
+  tags: [test, filesystem]
+
+  tasks:
+    - name: Create patchops directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - /var/log/patchops
+        - /var/backups/patchops
+        - /var/lib/patchops
+        - /var/lib/node_exporter/textfile_collector
+
+    - name: Stat patchops directories
+      stat:
+        path: "{{ item }}"
+      register: dir_check
+      loop:
+        - /var/log/patchops
+        - /var/backups/patchops
+        - /var/lib/patchops
+
+    - name: Assert all directories exist
+      assert:
+        that:
+          - item.stat.exists
+          - item.stat.isdir
+        fail_msg:    "FAIL: {{ item.item }} missing on {{ inventory_hostname }}"
+        success_msg: "PASS: {{ item.item }} exists on {{ inventory_hostname }}"
+      loop: "{{ dir_check.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+
+- name: "CATNIP TEST :: SSH & Root Access"
+  hosts: managed
+  gather_facts: false
+  tags: [test, ssh]
+
+  tasks:
+    - name: Verify running as root
+      command: whoami
+      register: whoami_result
+      changed_when: false
+
+    - name: Assert root access
+      assert:
+        that: whoami_result.stdout == "root"
+        fail_msg:    "FAIL: Not running as root on {{ inventory_hostname }}"
+        success_msg: "PASS: Root access confirmed on {{ inventory_hostname }}"
+
+
+- name: "CATNIP TEST :: Patch Dry-Run"
+  hosts: managed
+  gather_facts: false
+  tags: [test, patch_dryrun]
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: true
+        cache_valid_time: 300
+
+    - name: Count upgradable packages (dry run)
+      shell: apt-get --dry-run upgrade 2>&1 | grep -c "^Inst" || true
+      register: upgradable
+      changed_when: false
+
+    - name: Report upgradable packages
+      debug:
+        msg: "{{ inventory_hostname }}: {{ upgradable.stdout }} packages available to upgrade"
+
+
+- name: "CATNIP TEST :: Prometheus Reachability"
+  hosts: control
+  gather_facts: false
+  tags: [test, prometheus]
+
+  tasks:
+    - name: Test Prometheus health endpoint
+      uri:
+        url: "http://172.20.0.30:9090/-/healthy"
+        status_code: 200
+      register: prom_health
+      ignore_errors: true
+
+    - name: Report Prometheus status
+      debug:
+        msg: "Prometheus: {{ 'HEALTHY ✅' if prom_health.status == 200 else 'UNREACHABLE ❌ — is docker-compose up?' }}"
+
+    - name: Test Alertmanager
+      uri:
+        url: "http://172.20.0.31:9093/-/healthy"
+        status_code: 200
+      register: am_health
+      ignore_errors: true
+
+    - name: Report Alertmanager status
+      debug:
+        msg: "Alertmanager: {{ 'HEALTHY ✅' if am_health.status == 200 else 'UNREACHABLE ❌' }}"
+
+
+- name: "CATNIP TEST :: Summary"
+  hosts: managed
+  gather_facts: true
+  tags: [test, summary]
+
+  tasks:
+    - name: Final per-node summary
+      debug:
+        msg: |
+          ══════════════════════════════════════════
+          PASS: {{ inventory_hostname }}
+          ══════════════════════════════════════════
+            IP     : {{ ansible_host }}
+            OS     : {{ ansible_distribution }} {{ ansible_distribution_version }}
+            Kernel : {{ ansible_kernel }}
+            Groups : {{ group_names | join(', ') }}
+          ══════════════════════════════════════════
